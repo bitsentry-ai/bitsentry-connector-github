@@ -1,24 +1,26 @@
 import type {
-  DesktopCodePlugin,
-  DesktopPluginPersistedDataSourceSetup,
-  DesktopPluginResolveDataSourceSetupContext,
-} from "@bitsentry/plugin-sdk";
-import * as p from "@bitsentry/plugin-sdk/parsers";
+  DesktopCodeConnector,
+  DesktopConnectorPersistedDataSourceSetup,
+  DesktopConnectorResolveDataSourceSetupContext,
+} from "@bitsentry/connector-sdk";
+import * as p from "@bitsentry/connector-sdk/parsers";
 import {
   createDataSourceAuthBuilders,
-  pluginField,
-} from "@bitsentry/plugin-sdk/runtime";
+  connectorField,
+} from "@bitsentry/connector-sdk/runtime";
 
 import * as gh from "./github-client.js";
 
-const OWNER_FIELD = pluginField("owner", "Owner or organization");
-const REPO_FIELD = pluginField("repo", "Repository");
-const LABELS_FIELD = pluginField("labels", "Labels", { type: "string_array" });
-const LIMIT_FIELD = pluginField("limit", "Limit", {
+const OWNER_FIELD = connectorField("owner", "Owner or organization");
+const REPO_FIELD = connectorField("repo", "Repository");
+const LABELS_FIELD = connectorField("labels", "Labels", {
+  type: "string_array",
+});
+const LIMIT_FIELD = connectorField("limit", "Limit", {
   type: "number",
   defaultValue: gh.DEFAULT_LIMIT,
 });
-const CURSOR_FIELD = pluginField("cursor", "Cursor");
+const CURSOR_FIELD = connectorField("cursor", "Cursor");
 
 function setupField(
   key: string,
@@ -30,8 +32,8 @@ function setupField(
 }
 
 function resolveGitHubSetup(
-  context: DesktopPluginResolveDataSourceSetupContext,
-): DesktopPluginPersistedDataSourceSetup {
+  context: DesktopConnectorResolveDataSourceSetupContext,
+): DesktopConnectorPersistedDataSourceSetup {
   const v = p.readRecord(context.setupValues);
   const configuration: Record<string, unknown> = {};
   const owner = p.readOptionalString(v.owner);
@@ -54,7 +56,7 @@ const dataSourceAuthBuilders = createDataSourceAuthBuilders((tokenRef, cfg) => {
   return auth;
 });
 
-const plugin: DesktopCodePlugin = {
+const connector: DesktopCodeConnector = {
   type: "data_source",
   id: "github",
   name: "GitHub",
@@ -88,8 +90,8 @@ const plugin: DesktopCodePlugin = {
   },
   auth: {
     fields: [
-      pluginField("accessToken", "GitHub token", { secret: true }),
-      pluginField("apiBase", "GitHub API base URL"),
+      connectorField("accessToken", "GitHub token", { secret: true }),
+      connectorField("apiBase", "GitHub API base URL"),
     ],
   },
   actions: [
@@ -107,7 +109,7 @@ const plugin: DesktopCodePlugin = {
       description: "List repositories for a GitHub organization.",
       riskLevel: "read",
       fields: [
-        pluginField("orgSlug", "Owner or organization", { required: true }),
+        connectorField("orgSlug", "Owner or organization", { required: true }),
       ],
       execute: gh.listGitHubProjects,
     },
@@ -119,12 +121,12 @@ const plugin: DesktopCodePlugin = {
       fields: [
         OWNER_FIELD,
         REPO_FIELD,
-        pluginField("state", "State", {
+        connectorField("state", "State", {
           enumValues: ["open", "closed", "all"],
           defaultValue: "open",
         }),
         LABELS_FIELD,
-        pluginField("since", "Updated since"),
+        connectorField("since", "Updated since"),
         LIMIT_FIELD,
         CURSOR_FIELD,
       ],
@@ -138,7 +140,7 @@ const plugin: DesktopCodePlugin = {
       fields: [
         OWNER_FIELD,
         REPO_FIELD,
-        pluginField("query", "Search query", {
+        connectorField("query", "Search query", {
           defaultValue: gh.DEFAULT_SEARCH_QUERY,
         }),
         LIMIT_FIELD,
@@ -153,17 +155,17 @@ const plugin: DesktopCodePlugin = {
       riskLevel: "write",
       fields: [
         OWNER_FIELD,
-        pluginField("repo", "Repository", { required: true }),
-        pluginField("title", "Title", { required: true }),
-        pluginField("body", "Body"),
+        connectorField("repo", "Repository", { required: true }),
+        connectorField("title", "Title", { required: true }),
+        connectorField("body", "Body"),
         LABELS_FIELD,
-        pluginField("assignees", "Assignees", { type: "string_array" }),
-        pluginField("milestone", "Milestone number"),
+        connectorField("assignees", "Assignees", { type: "string_array" }),
+        connectorField("milestone", "Milestone number"),
       ],
       execute: gh.createGitHubIssue,
     },
   ],
 };
 
-export { plugin };
-export default plugin;
+export { connector };
+export default connector;
