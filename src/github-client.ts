@@ -1,11 +1,11 @@
 import type {
-  DesktopPluginCodeActionContext as ActionContext,
-  DesktopPluginCodeActionHandlerResult as ActionResult,
-  DesktopPluginOperationContext as OperationContext,
-} from "@bitsentry/plugin-sdk";
-import * as http from "@bitsentry/plugin-sdk/http";
-import * as p from "@bitsentry/plugin-sdk/parsers";
-import { pluginSuccess } from "@bitsentry/plugin-sdk/runtime";
+  DesktopConnectorCodeActionContext as ActionContext,
+  DesktopConnectorCodeActionHandlerResult as ActionResult,
+  DesktopConnectorOperationContext as OperationContext,
+} from "@bitsentry/connector-sdk";
+import * as http from "@bitsentry/connector-sdk/http";
+import * as p from "@bitsentry/connector-sdk/parsers";
+import { connectorSuccess } from "@bitsentry/connector-sdk/runtime";
 
 export const GITHUB_API_BASE = "https://api.github.com";
 export const DEFAULT_LIMIT = 20;
@@ -354,7 +354,7 @@ async function requestGitHubUrl(
   const secrets = http.collectSecrets(auth.accessToken);
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "bitsentry-superterminal-plugin",
+    "User-Agent": "bitsentry-superterminal-connector",
     "X-GitHub-Api-Version": "2022-11-28",
   };
   if (accessToken !== undefined) {
@@ -371,7 +371,7 @@ async function requestGitHubUrl(
   });
   if (result.ok) return result;
   if (result.status >= 400) {
-    throw new http.PluginHttpError(
+    throw new http.ConnectorHttpError(
       result.status,
       formatHttpError(result.status, result.bodyText, result.headers, secrets),
     );
@@ -413,7 +413,7 @@ async function fetchPaginatedArray(
     } catch (error) {
       const isInitial404 =
         visited.size === 1 &&
-        error instanceof http.PluginHttpError &&
+        error instanceof http.ConnectorHttpError &&
         error.status === 404;
       if (fallback === undefined || !isInitial404) throw error;
       activeLabel = fallback.label;
@@ -531,7 +531,7 @@ async function runPerRepoIssues(
     }
   }
   const nextCursor = serializeCursorMap(repos, nextStates, perPage);
-  return pluginSuccess(`Fetched ${String(issues.length)} GitHub issues.`, {
+  return connectorSuccess(`Fetched ${String(issues.length)} GitHub issues.`, {
     issues,
     hasMore: nextCursor !== undefined,
     nextCursor,
@@ -704,10 +704,10 @@ export async function createGitHubIssue(
     if (num.length > 0) {
       summary = `Created GitHub issue ${owner}/${repo}#${num}.`;
     }
-    return pluginSuccess(summary, created, res.status);
+    return connectorSuccess(summary, created, res.status);
   } catch (error) {
     const isClient =
-      error instanceof http.PluginHttpError &&
+      error instanceof http.ConnectorHttpError &&
       error.status >= 400 &&
       error.status < 500;
     if (isClient) throw error;
@@ -749,7 +749,7 @@ export async function listGitHubOrganizations(ctx: ActionContext) {
     ctx.operation,
   );
   const data = raw.map(normalizeOrg);
-  return pluginSuccess(
+  return connectorSuccess(
     `Fetched ${String(data.length)} GitHub organizations.`,
     data,
   );
@@ -767,7 +767,7 @@ export async function listGitHubProjects(ctx: ActionContext) {
     { pathname: `/users/${owner}/repos`, label: "user repositories" },
   );
   const data = raw.map(normalizeRepo);
-  return pluginSuccess(
+  return connectorSuccess(
     `Fetched ${String(data.length)} GitHub repositories.`,
     data,
   );

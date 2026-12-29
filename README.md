@@ -1,9 +1,9 @@
-# @bitsentry/plugin-github
+# @bitsentry/connector-github
 
-BitSentry code plugin for GitHub repositories and issues.
+BitSentry code connector for GitHub repositories and issues.
 
-This package is source for a first-party SuperTerminal plugin. In v1, CI builds the
-TypeScript plugin into a single `plugin.js` artifact, uploads that artifact to the
+This package is source for a first-party SuperTerminal connector. In v1, CI builds the
+TypeScript connector into a single `connector.js` artifact, uploads that artifact to the
 BitSentry Cloudflare R2 bucket, and updates the first-party YAML index.
 
 ```sh
@@ -14,5 +14,5 @@ Users install the published artifact through the index, not from an npm package 
 archive:
 
 ```sh
-bitsentry plugin install github
+bitsentry connector install github
 ```

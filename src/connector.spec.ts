@@ -1,10 +1,10 @@
 import {
-  assertPluginManifestSafety,
-  desktopCodePluginSchema,
-  toPluginDescriptor,
-  type DesktopCodePluginAction,
-  type DesktopPluginCodeActionContext,
-} from "@bitsentry/plugin-sdk";
+  assertConnectorManifestSafety,
+  desktopCodeConnectorSchema,
+  toConnectorDescriptor,
+  type DesktopCodeConnectorAction,
+  type DesktopConnectorCodeActionContext,
+} from "@bitsentry/connector-sdk";
 import {
   createJsonResponse,
   createStubFetch,
@@ -12,10 +12,10 @@ import {
   createTestHostContext,
   createTestOperationContext,
   createTextResponse,
-} from "@bitsentry/plugin-sdk/testing";
+} from "@bitsentry/connector-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import plugin from "./plugin.js";
+import connector from "./connector.js";
 
 const API_BASE = "https://github.example.com/api/v3";
 
@@ -50,10 +50,10 @@ function createPullRequestItem(number: number): Record<string, unknown> {
   });
 }
 
-function getAction(id: string): DesktopCodePluginAction {
-  const match = plugin.actions.find((candidate) => candidate.id === id);
+function getAction(id: string): DesktopCodeConnectorAction {
+  const match = connector.actions.find((candidate) => candidate.id === id);
   if (match === undefined) {
-    throw new Error(`Missing GitHub plugin action: ${id}`);
+    throw new Error(`Missing GitHub connector action: ${id}`);
   }
   return match;
 }
@@ -61,10 +61,10 @@ function getAction(id: string): DesktopCodePluginAction {
 function buildContext(
   actionId: string,
   input: Record<string, unknown>,
-  overrides: Partial<DesktopPluginCodeActionContext> = {},
-): DesktopPluginCodeActionContext {
+  overrides: Partial<DesktopConnectorCodeActionContext> = {},
+): DesktopConnectorCodeActionContext {
   return createTestActionContext({
-    pluginId: plugin.id,
+    connectorId: connector.id,
     actionId,
     auth: {
       accessToken: "gh-token",
@@ -83,7 +83,7 @@ function readNextCursor(data: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-describe("GitHub plugin package", () => {
+describe("GitHub connector package", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -91,17 +91,17 @@ describe("GitHub plugin package", () => {
   });
 
   it("satisfies SDK manifest schema and safety checks with plain-language copy", () => {
-    const parsed = desktopCodePluginSchema.parse(plugin);
+    const parsed = desktopCodeConnectorSchema.parse(connector);
     expect(parsed.referenceRepositoryPath).toBeUndefined();
     expect(getAction("create_issue").description).toBe(
       "Create an issue in a GitHub repository.",
     );
     expect(() => {
-      assertPluginManifestSafety(toPluginDescriptor(plugin));
+      assertConnectorManifestSafety(toConnectorDescriptor(connector));
     }).not.toThrow();
   });
 
-  it("executes list_issues through plugin code with per_page equal to limit", async () => {
+  it("executes list_issues through connector code with per_page equal to limit", async () => {
     vi.stubEnv("GITHUB_ALLOWED_BASE_URLS", "github.example.com");
     const fetchStub = createStubFetch([
       createJsonResponse([createGitHubIssue()]),
@@ -999,8 +999,8 @@ describe("GitHub plugin package", () => {
     const fetchStub = createStubFetch([createJsonResponse([])]);
     vi.stubGlobal("fetch", fetchStub);
     const host = createTestHostContext();
-    const persistedSetup = await plugin.dataSource!.resolveSetup!({
-      pluginId: plugin.id,
+    const persistedSetup = await connector.dataSource!.resolveSetup!({
+      connectorId: connector.id,
       setupValues: {
         accessToken: "gh-token",
         owner: "bitsentry-ai",
@@ -1009,8 +1009,8 @@ describe("GitHub plugin package", () => {
       },
       host,
     });
-    const sourceAuth = await plugin.dataSource!.buildProbeAuth!({
-      pluginId: plugin.id,
+    const sourceAuth = await connector.dataSource!.buildProbeAuth!({
+      connectorId: connector.id,
       persistedSetup,
       host,
     });
@@ -1030,12 +1030,12 @@ describe("GitHub plugin package", () => {
     ]);
   });
 
-  it("keeps a source apart from the saved plugin login", async () => {
+  it("keeps a source apart from the saved connector login", async () => {
     vi.stubEnv("GITHUB_ALLOWED_BASE_URLS", "github.example.com");
     const fetchStub = createStubFetch([createJsonResponse([])]);
     vi.stubGlobal("fetch", fetchStub);
-    const sourceAuth = await plugin.dataSource!.buildProbeAuth!({
-      pluginId: plugin.id,
+    const sourceAuth = await connector.dataSource!.buildProbeAuth!({
+      connectorId: connector.id,
       persistedSetup: {
         configuration: { orgSlug: "bitsentry-ai", projectIds: ["monorepo"] },
       },
@@ -1056,10 +1056,10 @@ describe("GitHub plugin package", () => {
     expect(call.headers.get("authorization")).toBeNull();
   });
 
-  it("keeps setup and auth mapping inside plugin code", async () => {
+  it("keeps setup and auth mapping inside connector code", async () => {
     const host = createTestHostContext();
-    const persisted = await plugin.dataSource?.resolveSetup?.({
-      pluginId: plugin.id,
+    const persisted = await connector.dataSource?.resolveSetup?.({
+      connectorId: connector.id,
       setupValues: {
         accessToken: "gh-token",
         owner: "bitsentry-ai",
@@ -1079,8 +1079,8 @@ describe("GitHub plugin package", () => {
     });
 
     expect(
-      await plugin.dataSource?.buildProbeAuth?.({
-        pluginId: plugin.id,
+      await connector.dataSource?.buildProbeAuth?.({
+        connectorId: connector.id,
         persistedSetup: persisted!,
         host,
       }),
