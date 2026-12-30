@@ -354,7 +354,7 @@ async function requestGitHubUrl(
   const secrets = http.collectSecrets(auth.accessToken);
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "bitsentry-superterminal-connector",
+    "User-Agent": "bitsentry-desktop-connector",
     "X-GitHub-Api-Version": "2022-11-28",
   };
   if (accessToken !== undefined) {
