@@ -60,7 +60,7 @@ const connector: DesktopCodeConnector = {
   type: "data_source",
   id: "github",
   name: "GitHub",
-  version: "0.1.0",
+  version: "0.4.0",
   description: "Queries GitHub repositories and issues, and creates issues.",
   metadata: {
     dataSource: {
